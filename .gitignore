@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Test reports
+reports/
+newman/
+
+# Environment files and secrets
+.env
+.env.*
+*.postman_environment.json
+
+# IDE settings
+.idea/
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
