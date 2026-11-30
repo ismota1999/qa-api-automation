@@ -1,0 +1,29 @@
+name: API Automation Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install Newman
+        run: npm install -g newman@6.2.3
+
+      - name: Run API automation tests
+        run: newman run collections/ecommerce.postman_collection.json
