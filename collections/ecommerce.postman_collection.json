@@ -1,0 +1,483 @@
+{
+  "info": {
+    "name": "QA Automation - ECommerce Test Suite",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Automated REST API tests against DummyJSON: authentication, negative testing, product data validation and cart business rules. Run all eight requests in order."
+  },
+  "item": [
+    {
+      "name": "Successful Login",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Do not allow previously generated values to mask a failed login.",
+              "pm.collectionVariables.set(\"accessToken\", \"\");",
+              "pm.collectionVariables.set(\"userId\", \"\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Access token is returned\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.accessToken).to.be.a(\"string\").and.not.be.empty;",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    const response = pm.response.json();",
+              "    if (typeof response.accessToken === \"string\" && response.accessToken.length > 0) {",
+              "        pm.collectionVariables.set(\"accessToken\", response.accessToken);",
+              "    }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"username\": \"{{username}}\",\r\n    \"password\": \"{{password}}\",\r\n    \"expiresInMins\": 60\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "Invalid Credentials",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Invalid credentials message is returned\", function () {",
+              "    pm.expect(pm.response.json().message).to.eql(\"Invalid credentials\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"username\": \"johndoe\",\r\n    \"password\": \"1234\",\r\n    \"expiresInMins\": 60\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get authenticated customer",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Only use a customer ID obtained from this profile request.",
+              "pm.collectionVariables.set(\"userId\", \"\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Username matches authenticated customer\", function () {",
+              "    pm.expect(pm.response.json().username)",
+              "        .to.eql(pm.collectionVariables.get(\"username\"));",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    const response = pm.response.json();",
+              "    if (Number.isInteger(response.id) &&",
+              "        response.id > 0 &&",
+              "        response.username === pm.collectionVariables.get(\"username\")) {",
+              "        pm.collectionVariables.set(\"userId\", String(response.id));",
+              "    }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/auth/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "me"
+          ]
+        }
+      },
+      "response": [],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "Get user without authentication",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Response status code is 401\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/auth/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "me"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get products (first page)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Products is a non-empty array\", function () {",
+              "    pm.expect(response.products)",
+              "        .to.be.an(\"array\").and.not.be.empty;",
+              "});",
+              "",
+              "pm.test(\"Every product has a non-empty string as its title\", function () {",
+              "    response.products.forEach(product =>",
+              "        pm.expect(product.title).to.be.a('string').and.to.not.be.empty",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"Every product has a numeric, non-negative price\", function () {",
+              "    response.products.forEach(product =>",
+              "        pm.expect(product.price).to.be.a('number').and.to.be.at.least(0)",
+              "    );",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/products",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "products"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get specific product",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "const expectedId = Number(pm.collectionVariables.get(\"productId\"));",
+              "",
+              "pm.test(\"Returned product id matches collection variable\", function() {",
+              "    pm.expect(response.id).to.eql(expectedId);",
+              "});",
+              "",
+              "pm.test(\"Product title is a non-empty string\", function () {",
+              "    pm.expect(response.title).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/products/{{productId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "products",
+            "{{productId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get nonexistent product",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "const invalidProductId = pm.collectionVariables.get(",
+              "    \"invalidProductId\"",
+              ");",
+              "",
+              "pm.test(\"Correct error message is returned\", function () {",
+              "    pm.expect(pm.response.json().message)",
+              "        .to.eql(`Product with id '${invalidProductId}' not found`);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/products/{{invalidProductId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "products",
+            "{{invalidProductId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get customer's carts",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const expectedId = Number(pm.collectionVariables.get(\"userId\"));",
+              "",
+              "function getCarts() {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.carts).to.be.an(\"array\").and.not.be.empty;",
+              "    return response.carts;",
+              "}",
+              "",
+              "pm.test(\"Every cart belongs to the authenticated user\", function () {",
+              "    pm.expect(expectedId).to.be.a(\"number\").and.to.be.above(0);",
+              "    getCarts().forEach(cart => {",
+              "        pm.expect(cart.userId, `Cart ${cart.id}: owner`).to.eql(expectedId);",
+              "    });",
+              "});",
+              "",
+              "pm.test(\"Every cart has the correct number of products\", function () {",
+              "    getCarts().forEach(cart => {",
+              "        pm.expect(cart.products).to.be.an(\"array\").and.not.be.empty;",
+              "        pm.expect(cart.products.length, `Cart ${cart.id}: product count`)",
+              "            .to.eql(cart.totalProducts);",
+              "    });",
+              "});",
+              "",
+              "pm.test(\"Total product quantity matches every cart quantity\", function () {",
+              "    getCarts().forEach(cart => {",
+              "        pm.expect(cart.products).to.be.an(\"array\").and.not.be.empty;",
+              "        const totalQuantity = cart.products.reduce(",
+              "            (sum, product) => sum + product.quantity, 0",
+              "        );",
+              "        pm.expect(totalQuantity, `Cart ${cart.id}: quantity`)",
+              "            .to.eql(cart.totalQuantity);",
+              "    });",
+              "});",
+              "",
+              "pm.test(\"Sum of product subtotals matches every cart total\", function () {",
+              "    getCarts().forEach(cart => {",
+              "        pm.expect(cart.products).to.be.an(\"array\").and.not.be.empty;",
+              "        const totalCalculated = cart.products.reduce(",
+              "            (sum, product) => sum + product.total, 0",
+              "        );",
+              "        pm.expect(totalCalculated, `Cart ${cart.id}: total`)",
+              "            .to.be.closeTo(cart.total, 0.000001);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/carts/user/{{userId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "carts",
+            "user",
+            "{{userId}}"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://dummyjson.com"
+    },
+    {
+      "key": "username",
+      "value": "emilys"
+    },
+    {
+      "key": "password",
+      "value": "emilyspass"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    },
+    {
+      "key": "invalidProductId",
+      "value": "99999"
+    }
+  ]
+}
