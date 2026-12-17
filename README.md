@@ -1,8 +1,20 @@
 # QA API Automation — E-commerce Test Suite
 
-A Postman and JavaScript API automation project covering authentication, product catalogue validation and shopping cart business rules against [DummyJSON](https://dummyjson.com/), a public practice REST API.
+A checkout can return **200 OK** and still charge the wrong amount. This Postman suite uses JavaScript to check customer access, product data and shopping cart totals across **8 requests and 21 assertions** on [DummyJSON](https://dummyjson.com/).
 
-The project demonstrates how to design positive and negative test cases, chain API requests, and automate response and business logic validation.
+![E-commerce API testing with Postman and JavaScript](docs/portfolio/API-Tests.png)
+
+[View the 9-second demo (MP4)](docs/portfolio/API-Tests-Demo.mp4?raw=true) · [Read the case study (PDF)](docs/portfolio/API-Tests.pdf) · [Open the collection](collections/ecommerce.postman_collection.json)
+
+## Catching a €12 overcharge
+
+A €49 daypack and two €12 bottles add up to **€73**. The simulated response below returns **€85**. A status check passes, but the total fails the cross-check.
+
+![Simulated response showing a €12 difference between the item total and the API total](docs/portfolio/API-Tests-Details.png)
+
+The demo uses a deliberately incorrect local response. In the actual DummyJSON collection, **TC08** adds up the product subtotals for every cart and compares the sum with the reported total. It also checks the customer ID, product count and item quantities.
+
+[Run the suite](#how-to-run) · [See the original Postman results](#test-execution-evidence)
 
 ## Test coverage
 
@@ -33,8 +45,10 @@ The product catalogue request validates the first page of results; it is not an 
 
 ```text
 qa-api-automation/
+├── .github/workflows/api-tests.yml
 ├── collections/
 │   └── ecommerce.postman_collection.json
+├── docs/portfolio/
 ├── screenshots/
 │   └── test-results.png
 ├── .gitignore
@@ -42,6 +56,8 @@ qa-api-automation/
 ```
 
 ## How to run
+
+### Postman
 
 1. Install [Postman](https://www.postman.com/downloads/).
 2. Import `collections/ecommerce.postman_collection.json`.
@@ -60,6 +76,16 @@ qa-api-automation/
 | `userId` | Empty; populated at runtime |
 
 The login credentials are public demonstration fixtures from the [DummyJSON authentication documentation](https://dummyjson.com/docs/auth), not personal credentials. Generated tokens and user IDs should be cleared before re-exporting the collection. Never commit real credentials or session data.
+
+### Newman and GitHub Actions
+
+With Node.js and npm installed, run the same collection from the repository root.
+
+```sh
+npx --yes newman@6.2.3 run collections/ecommerce.postman_collection.json
+```
+
+The [GitHub Actions workflow](.github/workflows/api-tests.yml) runs Newman on Node.js 24 for pushes, pull requests and manual runs. Both the local and automated tests require access to the public demo API.
 
 ## Test execution evidence
 
@@ -80,8 +106,6 @@ The screenshot records the original run, before the export was cleaned up for po
 
 ## Next steps
 
-- Run the collection from the command line with Newman.
-- Add a GitHub Actions workflow for automated regression execution.
 - Extend coverage to pagination and additional authentication scenarios.
 
 ## API documentation
